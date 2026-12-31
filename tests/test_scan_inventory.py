@@ -77,6 +77,25 @@ class ScanInventoryTests(unittest.TestCase):
         self.assertIsInstance(stored[0].id, int)
         self.assertEqual(stored[0].first_seen_scan_id, scan_id)
 
+    def test_scan_skips_generated_directories_but_finds_dot_venv(self):
+        for name in (".git", ".cache", "__pycache__", "node_modules", "target"):
+            self.make_cfg(f"project/{name}/nested")
+        cfg = self.make_cfg("project/.venv")
+        self.make_cfg("project/.venv/Lib/site-packages/nested")
+
+        result = self.scan()
+        self.assertEqual(result.status, ScanStatus.SUCCESS)
+        self.assertEqual([env.cfg_path for env in result.environments], [cfg])
+
+    def test_ignore_list_is_local_to_each_scanner(self):
+        cfg = self.make_cfg("custom/env")
+        scanner = self.new_scanner()
+        scanner.IGNORE_LIST.add("custom")
+
+        result = asyncio.run(scanner.scan(str(self.root)))
+        self.assertEqual(result.environments, [])
+        self.assertEqual([env.cfg_path for env in self.scan().environments], [cfg])
+
     def test_bad_config_is_logged_and_skipped(self):
         good = self.make_cfg("good")
         bad = self.make_cfg("bad", "invalid config\n")
