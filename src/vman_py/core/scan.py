@@ -33,13 +33,13 @@ class ScanResult:
     status: ScanStatus
 
 
-# TODO: 完善默认忽略的目录列表
-DEFAULT_IGNORE_LIST = {"node_moudules", "targets"}
+# 保留 .venv，发现 pyvenv.cfg 后扫描器会停止向下遍历。
+DEFAULT_IGNORE_LIST = {".cache", ".git", "__pycache__", "node_modules", "target"}
 
 
 class PyEnvScanner:
     def __init__(self, manifest_path: str | Path | None = None):
-        self.IGNORE_LIST: set = DEFAULT_IGNORE_LIST
+        self.IGNORE_LIST: set[str] = set(DEFAULT_IGNORE_LIST)
         self.manifest = Manifest(manifest_path)
         self._logger: logging.Logger | None = None
 
